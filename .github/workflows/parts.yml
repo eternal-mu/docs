@@ -1,4 +1,4 @@
-# Reusable: the build parts of a DuetOS release, one arm64 runner each, in parallel (docs/ci.md). Called by release.yml (full builds) and warm.yml (ccache warm-up).
+# Reusable: the build parts of a EternalOS release, one arm64 runner each, in parallel (docs/ci.md). Called by release.yml (full builds) and warm.yml (ccache warm-up).
 # Each part runs `tools/rc-build.sh build <version> --release --native --steps "<its steps>"` and uploads its outputs as `part-<name>`; the image job of
 # release.yml downloads them all and builds the system image and the card from them. No secrets but the staging deploy key (checkout); nothing here signs or publishes.
 name: parts
