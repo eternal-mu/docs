@@ -40,7 +40,7 @@ jobs:
         with:
           repository: ${{ env.SRC_REPO }}
           ref: ${{ env.SRC_REF }}
-          ssh-key: ${{ secrets.DUETOS_SOURCE_KEY }}
+          ssh-key: ${{ secrets.ETERNALOS_SOURCE_KEY }}
           persist-credentials: false
           fetch-depth: 0   # the summary below asks whether the source commit is on main
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,7 +91,7 @@ jobs:
         with:
           repository: ${{ env.SRC_REPO }}
           ref: ${{ env.SRC_REF }}
-          ssh-key: ${{ secrets.DUETOS_SOURCE_KEY }}
+          ssh-key: ${{ secrets.ETERNALOS_SOURCE_KEY }}
           persist-credentials: false
       - name: Tools
         run: |
@@ -121,8 +121,8 @@ jobs:
           path: ${{ runner.temp }}/parts
       - name: Build the card image and the OTA pieces
         env:   # public client config (the project's anon key), set as Actions *variables*, not secrets; a release build refuses to run without them
-          DUETOS_REPORT_URL: ${{ vars.DUETOS_REPORT_URL }}
-          DUETOS_REPORT_ANON_KEY: ${{ vars.DUETOS_REPORT_ANON_KEY }}
+          ETERNALOS_REPORT_URL: ${{ vars.ETERNALOS_REPORT_URL }}
+          ETERNALOS_REPORT_ANON_KEY: ${{ vars.ETERNALOS_REPORT_ANON_KEY }}
         run: |
           set -euo pipefail
           STAGE="$RUNNER_TEMP/stage"
@@ -159,7 +159,7 @@ jobs:
             tools/ci-release prepare --stage "$S" --out "$RUNNER_TEMP/ota" --repo "$GITHUB_REPOSITORY" --tag "$TAG" --version "$V" --build "$BUILD" \
               --channel "$CHANNEL" --channel-tag "$CTAG" --notes "$TITLE" --extra "$S/rgds-card-$V.img.xz" --extra "$S/rgds-card-$V.img.xz.sha256"
             echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
-          cp "$S/dsos-settings.manifest.json" "$RUNNER_TEMP/ota/"   # the publish job's content check needs the same applet manifest
+          cp "$S/eternalos-settings.manifest.json" "$RUNNER_TEMP/ota/"   # the publish job's content check needs the same applet manifest
           mkdir -p "$RUNNER_TEMP/source-inputs"   # what the strict source bundle needs from this build: the image's dpkg status and the kernel config (full builds only)
           [ "$MODE" = fixture ] || cp "$S/system-arm64.img.dpkg-status" "$S/kernel.config.card" "$RUNNER_TEMP/source-inputs/"
           mkdir -p "$RUNNER_TEMP/card" && cp "$S/rgds-card-$V.img.xz" "$S/rgds-card-$V.img.xz.sha256" "$RUNNER_TEMP/card/"
@@ -207,7 +207,7 @@ jobs:
         with:
           repository: ${{ env.SRC_REPO }}
           ref: ${{ env.SRC_REF }}
-          ssh-key: ${{ secrets.DUETOS_SOURCE_KEY }}
+          ssh-key: ${{ secrets.ETERNALOS_SOURCE_KEY }}
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.plan.outputs.strict == '1'
@@ -260,7 +260,7 @@ jobs:
         with:
           repository: ${{ env.SRC_REPO }}
           ref: ${{ env.SRC_REF }}
-          ssh-key: ${{ secrets.DUETOS_SOURCE_KEY }}
+          ssh-key: ${{ secrets.ETERNALOS_SOURCE_KEY }}
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -303,7 +303,7 @@ jobs:
         with:
           repository: ${{ env.SRC_REPO }}
           ref: ${{ env.SRC_REF }}
-          ssh-key: ${{ secrets.DUETOS_SOURCE_KEY }}
+          ssh-key: ${{ secrets.ETERNALOS_SOURCE_KEY }}
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -317,7 +317,7 @@ jobs:
           python3 -I tools/source-release.py verify "$I/source-bundle"     # every part and SOURCES.sha256 arrived intact
           SRCARGS=(); for f in "$I"/source-bundle/*; do SRCARGS+=(--extra "$f"); done     # every part, SOURCES.sha256, the README
           tools/ci-release publish --out "$I/ota-release" --channel "$CHANNEL" --repo "$GITHUB_REPOSITORY" --tag "$TAG" --channel-tag "$CTAG" \
-            --signed "$I/signed-manifest/manifest.json" --applet-manifest "$I/ota-release/dsos-settings.manifest.json" --title "$TITLE" "${PREARG[@]}" \
+            --signed "$I/signed-manifest/manifest.json" --applet-manifest "$I/ota-release/eternalos-settings.manifest.json" --title "$TITLE" "${PREARG[@]}" \
             --extra "$I/card/rgds-card-$V.img.xz" --extra "$I/card/rgds-card-$V.img.xz.sha256" \
             "${SRCARGS[@]}"
       - name: Download it back and verify

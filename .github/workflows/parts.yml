@@ -33,9 +33,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {part: azahar,  steps: "azahar",                                     dirs: "azahar-out",                     ccache_volume: duo3ds-ccache,            ccache_max: 2G}
-          - {part: melonds, steps: "melonds",                                    dirs: "melonds-out",                    ccache_volume: duo3ds-ccache,            ccache_max: 1G}
-          - {part: cores,   steps: "retroarch mupen64plus",                      dirs: "retroarch/out mupen64plus/out",  ccache_volume: duetos-retroarch-ccache,  ccache_max: 2G}
+          - {part: azahar,  steps: "azahar firstboot",                           dirs: "azahar-out firstboot",                     ccache_volume: eternalos-ccache,            ccache_max: 2G}
+          - {part: melonds, steps: "melonds",                                    dirs: "melonds-out",                    ccache_volume: eternalos-ccache,            ccache_max: 1G}
+          - {part: cores,   steps: "retroarch mupen64plus",                      dirs: "retroarch/out mupen64plus/out",  ccache_volume: eternalos-retroarch-ccache,  ccache_max: 2G}
           - {part: apps,    steps: "ctrapp ndsapps forwarder ewdb twilight",      dirs: "app applets fwd ewdb twilight",  ccache_volume: "",                       ccache_max: ""}
     env:
       V: ${{ inputs.version }}
@@ -48,7 +48,7 @@ jobs:
         with:
           repository: ${{ env.SRC_REPO }}
           ref: ${{ env.SRC_REF }}
-          ssh-key: ${{ secrets.DUETOS_SOURCE_KEY }}
+          ssh-key: ${{ secrets.ETERNALOS_SOURCE_KEY }}
           persist-credentials: false
       - name: Runner disk and tools
         run: |
