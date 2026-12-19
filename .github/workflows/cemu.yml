@@ -1,0 +1,61 @@
+# The Wii U home's emulator for an x86-64 device image (docs/ci.md "Cemu"). The release card is arm64 and its RG DS has no Wii U home, so release.yml does not
+# call this: run it by hand (Actions, cemu, Run workflow), or call it from a job that builds an amd64 image for a device that lists `wiiu-home`
+# (devices/deck/device.json). Two jobs, one per architecture: the pinned Cemu has upstream's AArch64 recompiler, so the arm64 build is native on an arm64
+# runner (the RG DS image never installs it: it has no Wii U home). Publishes nothing, signs nothing; the artifacts are `cemu-x86_64` and `cemu-arm64`:
+# bin/Cemu, share/Cemu/ and runtime-packages.txt, the CEMU_DIR image/build-system.sh installs (ARCH=amd64|arm64, IMAGE_DEVICE=<a device with the home>).
+name: cemu
+on:
+  workflow_dispatch:
+  workflow_call:
+permissions: {}
+defaults:
+  run:
+    shell: bash
+env:
+  SRC_REPO: ${{ vars.SOURCE_REPO || github.repository }}
+  SRC_REF: ${{ vars.SOURCE_REF || github.ref }}
+
+jobs:
+  cemu:
+    name: cemu (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    timeout-minutes: 355
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.SRC_REPO }}
+          ref: ${{ env.SRC_REF }}
+          ssh-key: ${{ secrets.ETERNALOS_SOURCE_KEY }}
+          persist-credentials: false
+      - name: Build
+        run: |
+          set -euo pipefail
+          for d in /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL; do
+            [ -d "$d" ] && sudo find "$d" -mindepth 1 -delete 2>/dev/null || true
+          done
+          L="$RUNNER_TEMP/cemu.log"; t0=$(date +%s)
+          # quiet on purpose: the log of a public repo is public; the log's tail only when the build fails
+          if ! CEMU_WORK="$RUNNER_TEMP/cemu" cemu/container-build.sh --jobs "$(nproc)" >"$L" 2>&1; then
+            echo '--- tail of the build log ---'; tail -n 60 "$L" | cut -c1-240; exit 1
+          fi
+          echo "cemu ${{ matrix.arch }}: $(( $(date +%s) - t0 )) s wall" | tee -a "$GITHUB_STEP_SUMMARY"
+          for f in bin/Cemu runtime-packages.txt; do [ -s "$RUNNER_TEMP/cemu/dist/$f" ] || { echo "cemu: missing $f"; exit 1; }; done
+      - name: Pack the outputs
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/out"; tar -C "$RUNNER_TEMP/cemu/dist" -cf "$RUNNER_TEMP/out/cemu-${{ matrix.arch }}.tar" .
+          ls -l "$RUNNER_TEMP/out" | awk 'NR>1{print $5, $9}'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cemu-${{ matrix.arch }}
+          path: ${{ runner.temp }}/out/cemu-${{ matrix.arch }}.tar
+          retention-days: 7
+          if-no-files-found: error
